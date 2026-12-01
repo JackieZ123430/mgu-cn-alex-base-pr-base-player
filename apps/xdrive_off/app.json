@@ -1,0 +1,57 @@
+{
+  "id": "xdrive_off",
+  "title": "xDrive Off",
+  "description": "Standalone xDrive-off for BMW MGU ID7 (DSC LMV_FUNKTION, DBE1). Sends xDrive to RWD over the car's own diagnostic link while stationary (no Park required - standstill is the gate). Experimental, behind its own setting. Optional LIM-button gesture (hold 5 s / 5x press) once its signal is configured. Returns after an ignition cycle, or with the xDrive-on button on supported DSC variants. Derived from cauliflowermossgrape/idrive7-apps (GPL-3.0).",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "OAX1",
+  "iconGlyph": "car",
+  "mguHmi": ["ID7"],
+  "requires": { "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.1.0" },
+  "signals": {
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_comment": "diagnostic transport (kit/diag.js) - required for the DSC write",
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": ["sendTasuRequest"],
+      "_broadcasts": ["sendTasuResponse"]
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s"
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "VehicleCondition": "s"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "xDrive Off",
+      "buttons": [
+        ["BTN_XOFF", "xDrive OFF"],
+        ["BTN_XON", "xDrive ON"],
+        ["BTN_SETTINGS", "Settings"]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "xdrive",
+      "label": "xDrive control",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        ["off", "Off · nothing is sent (safe)"],
+        ["on", "On · xDrive off while stationary"]
+      ]
+    }
+  ],
+  "config": {}
+}

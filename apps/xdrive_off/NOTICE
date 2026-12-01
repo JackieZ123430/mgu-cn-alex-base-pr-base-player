@@ -1,0 +1,17 @@
+xDrive Off - standalone MGU ID7 app
+Copyright (C) 2026 Oleksandr (base-player authors)
+
+GPL-3.0-or-later. See the repository LICENSE for the full text.
+
+Derived work / attribution:
+* xdrive.js and diaglink.js are taken from cauliflowermossgrape/idrive7-apps
+  (GPL-3.0). The xDrive-off logic (DSC LMV_FUNKTION, DBE1) and the diagnostic-link
+  wrapper are their work; the "Selector in P" gate was relaxed to a standstill-only
+  gate (Stationary stays as the hard safety gate) and a triggerOff() entry point was
+  added for the LIM gesture.
+* The kit (kit/*: mgu, canvas, car, diag, qrlog, ...) is vendored at build time from
+  that same project and keeps its own copyright and license.
+* main.js and lim_trigger.js are new.
+
+The "QR log" in Settings and its decoder (kit/tools/qrlog_decode.py) are kit features,
+not part of this app.

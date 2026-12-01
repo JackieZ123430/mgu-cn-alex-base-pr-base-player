@@ -25,6 +25,7 @@ jobs:
     container: debian:12
     outputs:
       version: ${{ steps.version.outputs.version }}
+      xdrive: ${{ steps.version.outputs.xdrive }}
     steps:
       - name: Install build dependencies
         run: |
@@ -45,6 +46,7 @@ jobs:
           pkg=$(python3 -c "import json;print(json.load(open('package.json'))['version'])")
           test "$app" = "$pkg"
           echo "version=$app" >> "$GITHUB_OUTPUT"
+          echo "xdrive=$(python3 -c "import json;print(json.load(open('apps/xdrive_off/app.json'))['version'])")" >> "$GITHUB_OUTPUT"
       - name: Fetch pinned upstream sources
         run: |
           mkdir -p .local/airplay
@@ -97,14 +99,17 @@ jobs:
           MGU_PLAYER_TEST_RUNTIME=$PWD/.build/airplay/runtime node airplay/test_media_player.js
           MGU_PLAYER_TEST_RUNTIME=$PWD/.build/airplay/runtime node airplay/test_cast_receiver.js
           python3 test/test_store_contract.py
+          node test/test_xdrive_off.js
       - name: Package runtime tool and app
         run: |
           useradd -m builder
           chown -R builder .
           su builder -c "python3 airplay/tools/package_runtime.py --version ${{ steps.version.outputs.version }} --out dist"
           su builder -c "mkdir -p dist/app && MGU_OUT=\$PWD/dist/app python3 tools/build_store.py --app base_player --version ${{ steps.version.outputs.version }} --source apps/base_player --release-package"
+          su builder -c "mkdir -p dist/xdrive && MGU_OUT=\$PWD/dist/xdrive python3 tools/build_store.py --app xdrive_off --version ${{ steps.version.outputs.xdrive }} --source apps/xdrive_off --release-package"
+          mv dist/xdrive/*.tgz dist/
           mv dist/app/*.tgz dist/
-          python3 tools/make_catalog.py --dist dist --app-version ${{ steps.version.outputs.version }} \
+          python3 tools/make_catalog.py --dist dist --app-version ${{ steps.version.outputs.version }} --xdrive-version ${{ steps.version.outputs.xdrive }} \
             --runtime-version ${{ steps.version.outputs.version }} --tag v${{ steps.version.outputs.version }}
           (cd dist && sha256sum *.tgz catalog.json > SHA256SUMS && cat SHA256SUMS)
       - name: Check package contents
@@ -118,6 +123,9 @@ jobs:
           tar -tzf dist/base-player-receiver@*.tgz | grep -qx 'files/runtime/bin/iw'
           tar -tzf dist/base-player-receiver@*.tgz | grep -qx 'files/runtime/bin/mgu-cast-receiver'
           tar -tzf dist/base-player-receiver@*.tgz | grep -qx 'files/p2p_probe.js'
+          ! tar -tzf dist/xdrive_off@*.tgz | grep -q '^node_modules/oap-sdk/'
+          tar -tzf dist/xdrive_off@*.tgz | grep -qx 'javascript/xdrive.js'
+          tar -xzOf dist/xdrive_off@*.tgz package.json | python3 -c "import json,sys;p=json.load(sys.stdin);assert 'mguInternet' not in p and p['mguHmi']==['ID7'] and p['name']=='xdrive_off',p"
           ! tar -tzf dist/base_player@*.tgz | grep -q '^node_modules/oap-sdk/'
           tar -xzOf dist/base_player@*.tgz package.json | python3 -c "import json,sys;p=json.load(sys.stdin);assert p['mguInternet'] is True and p['mguHmi']==['ID7'],p"
           mkdir -p .build/kit-render && tar -xzf dist/base_player@*.tgz -C .build/kit-render
@@ -130,7 +138,7 @@ jobs:
           path: .store
           persist-credentials: false
       - name: Validate packages with the Store deploy tool
-        run: node test/store_package_check.js .store dist/base_player@${{ steps.version.outputs.version }}.tgz dist/base-player-receiver@${{ steps.version.outputs.version }}.tgz
+        run: node test/store_package_check.js .store dist/base_player@${{ steps.version.outputs.version }}.tgz dist/base-player-receiver@${{ steps.version.outputs.version }}.tgz dist/xdrive_off@${{ steps.version.outputs.xdrive }}.tgz
       - name: Check actual renderer fills video viewports without cropping
         run: |
           mkdir -p .build/airplay/composite-app
@@ -221,6 +229,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.build.outputs.version }}
+      XDRIVE_VERSION: ${{ needs.build.outputs.xdrive }}
       WEBTV_VERSION: ${{ needs.webtv.result == 'success' && needs.webtv.outputs.version || '' }}
       REPO: ${{ github.repository }}
     steps:
@@ -244,7 +253,7 @@ jobs:
             echo "v$VERSION is already published; release assets are never replaced."
             exit 0
           fi
-          assets="dist/base_player@$VERSION.tgz dist/base-player-receiver@$VERSION.tgz"
+          assets="dist/base_player@$VERSION.tgz dist/base-player-receiver@$VERSION.tgz dist/xdrive_off@$XDRIVE_VERSION.tgz"
           webtv_args=""
           if [ -n "$WEBTV_VERSION" ]; then
             assets="$assets dist/base-player-webtv@$WEBTV_VERSION.tgz"
@@ -253,19 +262,19 @@ jobs:
           fi
           gh release create "v$VERSION" --repo "$REPO" --target "$GITHUB_SHA" \
             --title "Base Player $VERSION" \
-            --notes "Store packages: app base_player $VERSION and receiver base-player-receiver $VERSION${WEBTV_VERSION:+, optional base-player-webtv $WEBTV_VERSION}. Add $REPO in MGU Store and choose Releases." \
+            --notes "Store packages: app base_player $VERSION and receiver base-player-receiver $VERSION, app xdrive_off $XDRIVE_VERSION (experimental)${WEBTV_VERSION:+, optional base-player-webtv $WEBTV_VERSION}. Add $REPO in MGU Store and choose Releases." \
             $assets dist/SHA256SUMS
           # A private repository's assets are downloaded through their API URL
           # with the Store's token; a public one's through the release download.
           urls=""
           if [ "$(gh api "repos/$REPO" --jq .private)" = "true" ]; then
-            for name in "base_player@$VERSION.tgz" "base-player-receiver@$VERSION.tgz" ${WEBTV_VERSION:+"base-player-webtv@$WEBTV_VERSION.tgz"}; do
+            for name in "base_player@$VERSION.tgz" "base-player-receiver@$VERSION.tgz" "xdrive_off@$XDRIVE_VERSION.tgz" ${WEBTV_VERSION:+"base-player-webtv@$WEBTV_VERSION.tgz"}; do
               url=$(gh api "repos/$REPO/releases/tags/v$VERSION" --jq ".assets[] | select(.name == \"$name\") | .url")
               test -n "$url"
               urls="$urls --url $name=$url"
             done
           fi
-          python3 src/tools/make_catalog.py --dist dist --app-version "$VERSION" --runtime-version "$VERSION" --tag "v$VERSION" $webtv_args $urls > /dev/null
+          python3 src/tools/make_catalog.py --dist dist --app-version "$VERSION" --runtime-version "$VERSION" --tag "v$VERSION" --xdrive-version "$XDRIVE_VERSION" $webtv_args $urls > /dev/null
           if ! gh release view catalog --repo "$REPO" > /dev/null 2>&1; then
             gh release create catalog --repo "$REPO" --target "$GITHUB_SHA" --title "Base Player Store catalog" \
               --notes "Store catalog for $REPO. Choose Releases in MGU Store."

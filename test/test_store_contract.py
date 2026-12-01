@@ -79,7 +79,7 @@ class CatalogTests(unittest.TestCase):
     def catalog(self, extra):
         with tempfile.TemporaryDirectory() as folder:
             dist = Path(folder)
-            for name in ['base_player@1.0.0.tgz', 'base-player-receiver@1.0.0.tgz', 'base-player-webtv@0.1.0.tgz']:
+            for name in ['base_player@1.0.0.tgz', 'base-player-receiver@1.0.0.tgz', 'base-player-webtv@0.1.0.tgz', 'xdrive_off@0.1.0.tgz']:
                 (dist / name).write_bytes(name.encode())
             argv = ['make_catalog.py', '--dist', folder, '--app-version', '1.0.0', '--runtime-version', '1.0.0',
                     '--tag', 'v1.0.0'] + extra
@@ -99,6 +99,19 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(webtv['artifact']['name'], 'base-player-webtv@0.1.0.tgz')
         self.assertNotIn('base-player-webtv', components['base_player']['requires'])
         self.assertNotIn('base-player-webtv', json.loads((ROOT / 'mgu-repo.json').read_text())['apps']['requires'])
+
+
+    def test_xdrive_off_is_a_separate_app_without_the_receiver(self):
+        components = self.catalog(['--xdrive-version', '0.1.0'])
+        xdrive = components['xdrive_off']
+        self.assertEqual((xdrive['kind'], xdrive['version']), ('app', '0.1.0'))
+        self.assertEqual(xdrive['artifact']['name'], 'xdrive_off@0.1.0.tgz')
+        self.assertNotIn('base-player-receiver', xdrive['requires'])
+        self.assertNotIn('mgu-uplink', xdrive['requires'])
+
+    def test_each_app_has_its_own_kit_pin(self):
+        self.assertEqual(sorted(store.KITS), ['base_player', 'xdrive_off'])
+        self.assertEqual(store.KITS['base_player'], (store.KIT_COMMIT, store.KIT_SHA256))
 
 
 class WebTvPackageTests(unittest.TestCase):

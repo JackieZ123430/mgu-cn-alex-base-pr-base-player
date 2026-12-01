@@ -24,6 +24,7 @@ def main():
     parser.add_argument('--runtime-version', required=True)
     parser.add_argument('--tag', required=True)
     parser.add_argument('--webtv-version', help='add the optional base-player-webtv tool (its .tgz must be in --dist)')
+    parser.add_argument('--xdrive-version', help='add the separate xDrive Off app (its .tgz must be in --dist)')
     parser.add_argument('--url', action='append', default=[], metavar='NAME=URL',
                         help='download URL of an uploaded asset (private repository)')
     args = parser.parse_args()
@@ -52,6 +53,15 @@ def main():
              'description': 'Optional web engine (WPE WebKit) for the Web TV mode of Base Player',
              'author': 'Base Player', 'version': args.webtv_version, 'artifact': artifact(webtv, args.tag, urls),
              'requires': {'mgu-deploy': '0.7.17'}, 'optional': True, 'uninstallable': True, 'mguHmi': ['ID7']})
+    if args.xdrive_version:
+        # A separate app from the same release: it talks only to the car's own
+        # diagnostic link, so it needs neither the receiver nor the uplink.
+        xdrive = dist / ('xdrive_off@%s.tgz' % args.xdrive_version)
+        catalog['components'].append(
+            {'id': 'xdrive_off', 'kind': 'app', 'title': 'xDrive Off (experimental)',
+             'description': 'xDrive to rear-wheel drive while stationary, over the DSC (DBE1); off until switched on in Settings',
+             'author': 'Base Player', 'version': args.xdrive_version, 'artifact': artifact(xdrive, args.tag, urls),
+             'requires': {'mgu-render': '0.6.11', 'mgu-deploy': '0.7.17'}, 'uninstallable': True, 'mguHmi': ['ID7']})
     (dist / 'catalog.json').write_text(json.dumps(catalog, indent=2) + '\n')
     print(json.dumps(catalog, indent=2))
 
