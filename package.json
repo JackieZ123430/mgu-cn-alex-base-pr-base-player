@@ -1,6 +1,6 @@
 {
   "name": "base-player",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "private": true,
   "description": "Base Player: experimental native BMW MGU AirPlay/Android receiver",
   "license": "GPL-3.0-or-later",

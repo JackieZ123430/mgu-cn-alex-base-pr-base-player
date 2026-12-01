@@ -520,7 +520,7 @@ class XDriveControl {
         this.busy = true;
         const vip = this.path === 'vip';
         const name = vip ? 'VIP' : 'DSC', ecu = vip ? VIP : DSC;
-        this.note = 'Sending to the ' + name + '…'; this.noteType = 'dim';
+        this.note = 'Sending to the ' + name + '...'; this.noteType = 'dim';
         try {
             let r = await this._write(on);
             // Some software versions take the write only in the extended diagnostic session:

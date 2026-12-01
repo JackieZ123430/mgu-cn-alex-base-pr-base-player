@@ -1,19 +1,28 @@
 {
   "id": "xdrive_off",
   "title": "xDrive Off",
-  "description": "Standalone xDrive-off for BMW MGU ID7 (DSC LMV_FUNKTION, DBE1). Sends xDrive to RWD over the car's own diagnostic link while stationary (no Park required - standstill is the gate). Experimental, behind its own setting. Optional LIM-button gesture (hold 5 s / 5x press) once its signal is configured. Returns after an ignition cycle, or with the xDrive-on button on supported DSC variants. Derived from cauliflowermossgrape/idrive7-apps (GPL-3.0).",
-  "version": "0.1.0",
+  "description": "Standalone xDrive-off for BMW MGU ID7 (DSC LMV_FUNKTION, DBE1). Sends xDrive to RWD over the car's own diagnostic link while stationary (no Park required - standstill is the gate). Experimental, behind its own setting. Optional LIM gesture: hold LIM 5 s (the BDC's MFL key status, DID D081, read every 250 ms; learned once in Settings). Returns after an ignition cycle, or with the xDrive-on button on supported DSC variants. Derived from cauliflowermossgrape/idrive7-apps (GPL-3.0).",
+  "version": "0.2.0",
   "vendor": "custom",
   "loggingId": "OAX1",
   "iconGlyph": "car",
-  "mguHmi": ["ID7"],
-  "requires": { "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.1.0" },
+  "mguHmi": [
+    "ID7"
+  ],
+  "requires": {
+    "idrive7-renderd": "2.1.18",
+    "mgu-inputgate": "1.1.0"
+  },
   "signals": {
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
       "_comment": "diagnostic transport (kit/diag.js) - required for the DSC write",
       "_instances": "SystemFunctionsInternalTasuInst1",
-      "_methods": ["sendTasuRequest"],
-      "_broadcasts": ["sendTasuResponse"]
+      "_methods": [
+        "sendTasuRequest"
+      ],
+      "_broadcasts": [
+        "sendTasuResponse"
+      ]
     },
     "de.bmw.infotainment.vehicle.CDS": {
       "statusEngineSpeed2": "rs"
@@ -35,9 +44,18 @@
       "kind": "canvas",
       "title": "xDrive Off",
       "buttons": [
-        ["BTN_XOFF", "xDrive OFF"],
-        ["BTN_XON", "xDrive ON"],
-        ["BTN_SETTINGS", "Settings"]
+        [
+          "BTN_XOFF",
+          "xDrive OFF"
+        ],
+        [
+          "BTN_XON",
+          "xDrive ON"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
       ]
     }
   ],
@@ -48,8 +66,34 @@
       "type": "choice",
       "default": "off",
       "options": [
-        ["off", "Off · nothing is sent (safe)"],
-        ["on", "On · xDrive off while stationary"]
+        [
+          "off",
+          "Off · nothing is sent (safe)"
+        ],
+        [
+          "on",
+          "On · xDrive off while stationary"
+        ]
+      ]
+    },
+    {
+      "key": "limGesture",
+      "label": "LIM hold 5 s",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off · the BDC is not read"
+        ],
+        [
+          "learn",
+          "Learn · hold LIM 3 s, release"
+        ],
+        [
+          "on",
+          "On · hold LIM 5 s = xDrive off"
+        ]
       ]
     }
   ],
